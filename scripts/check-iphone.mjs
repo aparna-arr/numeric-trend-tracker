@@ -29,7 +29,7 @@ function insideTheApp(base) {
   const report = (text) => fetch(`${base}/report`, { method: 'POST', body: text });
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const see = async (text) => {
-    for (let i = 0; i < 120; i++) {
+    for (let i = 0; i < 240; i++) {
       if (document.body.innerText.includes(text)) return;
       await wait(250);
     }
@@ -44,7 +44,8 @@ function insideTheApp(base) {
   addEventListener('securitypolicyviolation', (e) => report(`blocked by policy: ${e.violatedDirective} ${e.blockedURI}`));
   addEventListener('load', async () => {
     try {
-      await wait(3000);
+      // Both the empty and the filled first screen name the tab. A fresh simulator takes a while to show either.
+      await see('Compare');
       if (document.body.innerText.includes('Look around')) {
         await tap((b) => b.innerText.includes('Look around'));
         await see('Weight');
@@ -94,6 +95,9 @@ for (let launch = 1; launch <= 2; launch++) {
   await simctl('openurl', device, `http://localhost:8200${base}/`);
   const outcome = await Promise.race([result, pause(150_000, 'FAIL nothing was reported in time')]);
   await simctl('io', device, 'screenshot', `iphone-${launch}.png`);
+  await run('sips', ['-Z', '1000', '-s', 'format', 'jpeg', '-s', 'formatOptions', '40', `iphone-${launch}.png`, '--out', `iphone-${launch}.jpg`]);
+  // Also printed, so the picture can be read from the log alone.
+  console.log(`screenshot ${launch}: ${readFileSync(`iphone-${launch}.jpg`).toString('base64')}`);
   if (!outcome.startsWith('PASS')) {
     console.error(outcome);
     process.exit(1);
