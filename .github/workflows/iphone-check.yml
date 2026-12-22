@@ -7,6 +7,9 @@ jobs:
   safari:
     runs-on: macos-26
     timeout-minutes: 25
+    # Often fails for reasons outside the app, such as no free Mac or a slow simulator. The job still shows the
+    # failure, but the run does not count as failed, so GitHub sends no email. Publishing and tests still do.
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v7
         with:

@@ -28,12 +28,12 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'applic
 function insideTheApp(base) {
   const report = (text) => fetch(`${base}/report`, { method: 'POST', body: text });
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const see = async (text) => {
+  const see = async (...texts) => {
     for (let i = 0; i < 240; i++) {
-      if (document.body.innerText.includes(text)) return;
+      if (texts.some((t) => document.body.innerText.includes(t))) return;
       await wait(250);
     }
-    throw new Error(`"${text}" never appeared. On screen: ${document.body.innerText.slice(0, 300)}`);
+    throw new Error(`"${texts.join('" or "')}" never appeared. On screen: ${document.body.innerText.slice(0, 300)}`);
   };
   const tap = async (match) => {
     const button = [...document.querySelectorAll('[role=button]')].reverse().find(match);
@@ -44,8 +44,8 @@ function insideTheApp(base) {
   addEventListener('securitypolicyviolation', (e) => report(`blocked by policy: ${e.violatedDirective} ${e.blockedURI}`));
   addEventListener('load', async () => {
     try {
-      // Both the empty and the filled first screen name the tab. A fresh simulator takes a while to show either.
-      await see('Compare');
+      // The tab bar can appear before the screen above it, so wait for the screen itself, empty or filled.
+      await see('Look around', 'Weight');
       if (document.body.innerText.includes('Look around')) {
         await tap((b) => b.innerText.includes('Look around'));
         await see('Weight');
