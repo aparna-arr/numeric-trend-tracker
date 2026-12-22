@@ -1,0 +1,80 @@
+name: iPhone app
+# Builds an unsigned .ipa and attaches it to the "iphone-latest" release. It is signed with
+# your own free Apple ID when you install it. Start it from the Actions tab.
+on: workflow_dispatch
+permissions:
+  contents: write
+concurrency: iphone-app
+jobs:
+  ipa:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx expo prebuild --platform ios --no-install
+      - run: pod install
+        working-directory: ios
+      - name: Build without signing
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -workspace TrendTracker.xcworkspace -scheme TrendTracker -configuration Release \
+            -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO | tee ../xcodebuild.log | xcbeautify --quieter
+      - name: Package
+        run: |
+          mkdir Payload
+          cp -R ios/build/Build/Products/Release-iphoneos/TrendTracker.app Payload/
+          zip -qry TrendTracker.ipa Payload
+          ls -la TrendTracker.ipa
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view iphone-latest || gh release create iphone-latest --prerelease --target "$GITHUB_SHA" \
+            --title "iPhone app" --notes "Unsigned app file. Install it with AltStore Classic."
+          gh release upload iphone-latest TrendTracker.ipa --clobber
+      - if: failure()
+        run: grep -E "error:|fatal" xcodebuild.log | head -40
+
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx expo prebuild --platform ios --no-install
+      - run: pod install
+        working-directory: ios
+      - name: Build for the simulator
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -workspace TrendTracker.xcworkspace -scheme TrendTracker -configuration Release \
+            -sdk iphonesimulator -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO | xcbeautify --quieter
+      - name: Run the app and use it
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          DEVICE=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          xcrun simctl boot "$DEVICE"
+          xcrun simctl bootstatus "$DEVICE"
+          xcrun simctl install "$DEVICE" ios/build/Build/Products/Release-iphonesimulator/TrendTracker.app
+          mkdir -p shots
+          ~/.maestro/bin/maestro --device "$DEVICE" test .maestro/smoke.yaml
+      - if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          xcrun simctl io booted screenshot shots/last.png || true
+          tar czf simulator-shots.tgz shots
+          for i in $(seq 60); do gh release view iphone-latest >/dev/null 2>&1 && break; sleep 15; done
+          gh release upload iphone-latest simulator-shots.tgz --clobber
