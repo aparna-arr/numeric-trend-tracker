@@ -11,7 +11,7 @@ Track any number you like, through the day or once per date, and see what it is 
 - **Trends in plain words.** Average day, change from the period before, and whether the numbers are rising, falling or holding steady.
 - **Several views of the same data.** Over time, by day of the week, by time of day, and a calendar shaded by value. Tap or drag on a chart to read a day.
 - **Compare two fields.** See whether, for example, mood goes up on days with more sleep.
-- **Yours.** Entries stay on the phone in SQLite. No account, nothing sent anywhere. Export everything as CSV.
+- **Yours.** Entries stay on the phone in SQLite. No account, nothing sent anywhere. Export everything as CSV, or erase it all.
 
 ## Run it
 
@@ -30,6 +30,24 @@ To build a standalone app:
 npx expo run:android            # needs Android Studio
 npx expo run:ios                # needs a Mac with Xcode
 npx eas-cli@latest build        # builds in the cloud, needs an Expo account
+```
+
+## Web app for iPhone
+
+Every push to `main` publishes the web app through GitHub Pages, once the repository is public and **Settings > Pages > Source** is set to **GitHub Actions**. On an iPhone it runs only after it is added to the home screen, where it has storage of its own, apart from Safari.
+
+How it protects what you log:
+
+- Entries are stored on the device and there is no server to send them to.
+- A content security policy stops the page from contacting any other address, and from running code that did not come from the app.
+- Page titles and addresses never contain field names, so they stay out of browser history. Text boxes opt out of autofill history and online spell checking.
+- The published site holds only the app's code, never entries.
+- **Erase everything** overwrites the deleted data rather than only hiding it.
+
+Limits worth knowing: entries are not encrypted beyond the phone's own lock, and deleting the home screen app deletes them. Other sites published under the same `github.io` address share browser storage with this one in an ordinary browser tab, though not in the iPhone home screen app.
+
+```bash
+npm run build:web                            # builds into dist/
 ```
 
 ## How the numbers are worked out

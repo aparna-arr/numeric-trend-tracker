@@ -37,7 +37,8 @@ export default function FieldScreen() {
   const header = (
     <Stack.Screen
       options={{
-        title: field.name,
+        title: 'Trends', // field names stay out of browser history
+        headerTitle: field.name,
         headerRight: () => (
           <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${field.name}`} hitSlop={12} onPress={() => router.push({ pathname: '/field-form', params: { id } })} style={{ paddingHorizontal: 12 }}>
             <Txt>Edit</Txt>
@@ -152,8 +153,8 @@ function Tile({ label, value }: { label: string; value: string }) {
 function trendNote(field: Field, days: DayValue[]): string {
   const t = stats.trend(days);
   if (!t) return 'A trend shows here once there are 5 days of entries across a week.';
-  if (t.direction === 'flat') return '→ Holding steady. Day-to-day changes are bigger than any trend.';
-  return `${t.direction === 'up' ? '↗ Rising' : '↘ Falling'} by about ${withUnit(Math.abs(t.perWeek), field.unit)} per week.`;
+  if (t.direction === 'flat') return 'Holding steady. Day-to-day changes are bigger than any trend.';
+  return `${t.direction === 'up' ? 'Rising' : 'Falling'} by about ${withUnit(Math.abs(t.perWeek), field.unit)} per week.`;
 }
 
 function weekdayNote(field: Field, days: DayValue[]): string {

@@ -61,7 +61,7 @@ export default function FieldForm() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={100}>
-      <Stack.Screen options={{ title: existing ? `Edit ${existing.name}` : 'New field' }} />
+      <Stack.Screen options={{ title: 'Field', headerTitle: existing ? `Edit ${existing.name}` : 'New field' }} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: 48 }}>
         {!existing && (
           <View style={{ gap: 8 }}>

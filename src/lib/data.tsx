@@ -1,6 +1,7 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
+import type { Backup } from './backup.ts';
 import { nowMinute, today as currentDay } from './dates.ts';
 import * as store from './db.ts';
 import { addSampleData } from './sample.ts';
@@ -20,6 +21,8 @@ type Data = {
   removeEntry(id: number): Promise<void>;
   addSamples(): Promise<void>;
   removeSamples(): Promise<void>;
+  restore(backup: Backup): Promise<void>;
+  eraseAll(): Promise<void>;
 };
 
 const DataContext = createContext<Data | null>(null);
@@ -86,6 +89,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       removeEntry: (id) => then(store.deleteEntry(db, id)),
       addSamples: () => then(addSampleData(db, today, nowMinute())),
       removeSamples: () => then(store.deleteSamples(db)),
+      restore: (backup) => then(store.restoreBackup(db, backup)),
+      eraseAll: () => then(store.eraseAll(db)),
     };
   }, [db, state, today, reload]);
 

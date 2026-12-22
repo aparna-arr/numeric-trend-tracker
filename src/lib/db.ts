@@ -1,3 +1,4 @@
+import type { Backup } from './backup.ts';
 import type { Entry, EntryInput, Field, FieldInput } from './types.ts';
 
 type Param = string | number | null;
@@ -81,6 +82,28 @@ export async function deleteSamples(db: Db): Promise<void> {
   await db.withTransactionAsync(async () => {
     await db.runAsync('DELETE FROM entries WHERE fieldId IN (SELECT id FROM fields WHERE sample = 1)', []);
     await db.runAsync('DELETE FROM fields WHERE sample = 1', []);
+  });
+}
+
+async function deleteEverything(db: Db): Promise<void> {
+  await db.runAsync('DELETE FROM entries', []);
+  await db.runAsync('DELETE FROM fields', []);
+}
+
+/** Overwrites the deleted rows on disk instead of only marking their space as free. */
+export async function eraseAll(db: Db): Promise<void> {
+  await db.execAsync('PRAGMA secure_delete = ON');
+  await db.withTransactionAsync(() => deleteEverything(db));
+  await db.execAsync('VACUUM');
+}
+
+/** Swaps all data for a backup's, or changes nothing if any part fails. */
+export async function restoreBackup(db: Db, backup: Backup): Promise<void> {
+  await db.withTransactionAsync(async () => {
+    await deleteEverything(db);
+    const ids: number[] = [];
+    for (const f of backup.fields) ids.push(await insertField(db, f, f.sample));
+    await insertEntries(db, backup.entries.map((e) => ({ ...e, fieldId: ids[e.fieldId] })));
   });
 }
 

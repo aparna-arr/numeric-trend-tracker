@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Sparkline } from '../../components/TrendChart.tsx';
@@ -101,7 +101,7 @@ function GoalMeter({ value, field, color }: { value: number; field: Field; color
         <View style={{ height: 6, borderRadius: 3, width: `${share * 100}%`, backgroundColor: color }} />
       </View>
       <Txt size={13} tone="muted">
-        {meetsGoal(value, field) ? '✓ Goal reached' : `${withUnit(field.goal! - value, field.unit)} to go`}
+        {meetsGoal(value, field) ? 'Goal reached' : `${withUnit(field.goal! - value, field.unit)} to go`}
       </Txt>
     </View>
   );

@@ -23,6 +23,13 @@
       "favicon": "./assets/favicon.png",
       "output": "single"
     },
-    "plugins": ["expo-router", "expo-sqlite", "expo-sharing"]
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-sharing"
+    ],
+    "experiments": {
+      "baseUrl": "/numeric-trend-tracker"
+    }
   }
 }

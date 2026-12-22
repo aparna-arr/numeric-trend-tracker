@@ -92,6 +92,9 @@ export function Input({ label, hint, error, ...rest }: TextInputProps & { label:
       <TextInput
         accessibilityLabel={label}
         placeholderTextColor={theme.muted}
+        // Keeps entries out of the browser's form history and online spell checkers.
+        autoComplete="off"
+        spellCheck={false}
         {...rest}
         style={[
           styles.input,
