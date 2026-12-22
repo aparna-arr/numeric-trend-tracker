@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "Trend Tracker",
+    "slug": "numeric-trend-tracker",
+    "scheme": "trendtracker",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "io.github.aparnaarr.trendtracker"
+    },
+    "android": {
+      "package": "io.github.aparnaarr.trendtracker",
+      "adaptiveIcon": {
+        "backgroundColor": "#257DE0",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-foreground.png"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single"
+    },
+    "plugins": ["expo-router", "expo-sqlite", "expo-sharing"]
+  }
+}
