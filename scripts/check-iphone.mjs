@@ -1,11 +1,26 @@
 // Opens the built web app in Safari on an iPhone simulator, uses it, closes Safari and checks the entries
 // are still there. Runs on a Mac: npm run build:web && node scripts/check-iphone.mjs <simulator id>
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join } from 'node:path';
+import { setTimeout as pause } from 'node:timers/promises';
+import { promisify } from 'node:util';
 
-const simctl = (...args) => execFileSync('xcrun', ['simctl', ...args], { stdio: 'inherit' });
+// Not the synchronous form, which would stop the server below from answering Safari.
+const run = promisify(execFile);
+async function simctl(...args) {
+  // A freshly started simulator often times out on its first commands.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await run('xcrun', ['simctl', ...args]);
+    } catch (e) {
+      if (attempt === 5) throw e;
+      console.log(`simctl ${args[0]} failed, trying again`);
+      await pause(15_000);
+    }
+  }
+}
 const device = process.argv[2];
 const base = JSON.parse(readFileSync('app.json', 'utf8')).expo.experiments.baseUrl;
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.png': 'image/png', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json' };
@@ -75,17 +90,15 @@ createServer((request, response) => {
 }).listen(8200);
 
 for (let launch = 1; launch <= 2; launch++) {
-  const result = new Promise((resolve) => {
-    finished = resolve;
-    setTimeout(() => resolve('FAIL nothing was reported in time'), 120_000);
-  });
-  simctl('openurl', device, `http://localhost:8200${base}/`);
-  const outcome = await result;
+  const result = new Promise((resolve) => (finished = resolve));
+  await simctl('openurl', device, `http://localhost:8200${base}/`);
+  const outcome = await Promise.race([result, pause(150_000, 'FAIL nothing was reported in time')]);
+  await simctl('io', device, 'screenshot', `iphone-${launch}.png`);
   if (!outcome.startsWith('PASS')) {
     console.error(outcome);
     process.exit(1);
   }
-  simctl('terminate', device, 'com.apple.mobilesafari');
+  await simctl('terminate', device, 'com.apple.mobilesafari');
 }
 console.log('Works in iPhone Safari, and entries survive closing it.');
 process.exit(0);

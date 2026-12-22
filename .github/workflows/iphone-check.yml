@@ -6,7 +6,7 @@ permissions:
 jobs:
   safari:
     runs-on: macos-26
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
         with:
@@ -21,3 +21,8 @@ jobs:
           DEVICE=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
           xcrun simctl bootstatus "$DEVICE" -b
           node scripts/check-iphone.mjs "$DEVICE"
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: iphone-screenshots
+          path: iphone-*.png
