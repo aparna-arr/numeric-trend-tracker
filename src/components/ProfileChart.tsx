@@ -48,7 +48,7 @@ export function ProfileChart({ buckets, kind, color, unit }: {
               ),
               b.value !== null && kind === 'dot' && <Circle key={`m${i}`} cx={cx} cy={top} r={6} fill={color} />,
               b.value !== null && (
-                <ChartText key={`v${i}`} x={cx} y={(kind === 'bar' ? Math.min(top, y(0)) : top - 4) - 6} fontSize={12} fill={theme.text} textAnchor="middle">
+                <ChartText key={`v${i}`} x={cx} y={(kind === 'bar' ? Math.min(top, y(0)) : top - 4) - 6} size={12} fill={theme.text} textAnchor="middle">
                   {formatAxis(b.value)}
                 </ChartText>
               ),

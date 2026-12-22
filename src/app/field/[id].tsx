@@ -4,9 +4,9 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CalendarHeatmap } from '../../components/CalendarHeatmap.tsx';
 import { ProfileChart } from '../../components/ProfileChart.tsx';
-import { TrendChart } from '../../components/TrendChart.tsx';
+import { PeriodSummaries } from '../../components/PeriodSummaries.tsx';
+import { ZoomableTrend } from '../../components/ZoomableTrend.tsx';
 import { Button, Card, Chips, Txt } from '../../components/ui.tsx';
-import { chartSeries } from '../../lib/chartSeries.ts';
 import { useData } from '../../lib/data.tsx';
 import { addDays, daysBetween, formatTime, friendlyDay, WEEKDAYS } from '../../lib/dates.ts';
 import { formatNumber, formatSigned, withUnit } from '../../lib/numbers.ts';
@@ -63,7 +63,6 @@ export default function FieldScreen() {
   const inView = stats.inRange(all, start, today);
   const days = stats.settledDays(inView, field.combine, today);
   const inViewEntries = entries.filter((e) => e.day >= start && e.day <= today);
-  const series = chartSeries(field, all, start, today);
   const timeProfile = stats.timeOfDayProfile(inViewEntries, field.combine);
   const profileKind = field.combine === 'sum' ? 'bar' : 'dot';
   const history = stats.chronological(entries).reverse();
@@ -76,8 +75,14 @@ export default function FieldScreen() {
         <Chips fill options={RANGES} value={range} onChange={setRange} />
         <Summary field={field} days={days} all={all} start={start} range={range} today={today} />
 
-        <Card title="Over time" subtitle={series.weekly ? `Weekly average of the ${daily}` : `The ${daily}`}>
-          <TrendChart key={range} {...series} color={color} unit={field.unit} goal={field.goal} />
+        <Card title="Over time">
+          <ZoomableTrend key={range} field={field} all={all} start={start} today={today} goal={field.goal} />
+        </Card>
+
+        <PeriodSummaries field={field} days={all} today={today} />
+
+        <Card title="Heatmap" subtitle={`Stronger colour means a higher ${daily}`}>
+          <CalendarHeatmap days={all} color={color} unit={field.unit} today={today} />
         </Card>
 
         {days.length > 0 && (
@@ -91,10 +96,6 @@ export default function FieldScreen() {
             <ProfileChart buckets={timeProfile} kind={profileKind} color={color} unit={field.unit} />
           </Card>
         )}
-
-        <Card title="Calendar" subtitle={`Stronger colour means a higher ${daily}`}>
-          <CalendarHeatmap days={all} color={color} unit={field.unit} today={today} />
-        </Card>
 
         <Card title="Entries">
           {history.slice(0, shown).map((e) => <EntryRow key={e.id} entry={e} unit={field.unit} today={today} />)}
@@ -124,7 +125,7 @@ function Summary({ field, days, all, start, range, today }: {
   return (
     <Card>
       <Txt size={14} tone="muted">Average day, {rangeName(range)}</Txt>
-      <Txt size={48} bold numberOfLines={1} adjustsFontSizeToFit>{withUnit(average, field.unit)}</Txt>
+      <Txt size={48} bold>{withUnit(average, field.unit)}</Txt>
       {change !== null && (
         <Txt size={14} tone="muted">{formatSigned(change)} {field.unit} compared with the {range === '365' ? 'year' : `${range} days`} before</Txt>
       )}

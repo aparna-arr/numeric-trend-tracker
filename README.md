@@ -9,7 +9,9 @@ Track any number you like, through the day or once per date, and see what it is 
 - **Your own fields.** Name, unit, colour and an optional daily goal ("at least" or "at most"). You choose whether several entries in a day are added up (water), averaged (mood), or the latest one counts (weight).
 - **Quick logging.** Tap + on the Today screen. The date and time are filled in and can be changed, so you can log something you forgot.
 - **Trends in plain words.** Average day, change from the period before, and whether the numbers are rising, falling or holding steady.
-- **Several views of the same data.** Over time, by day of the week, by time of day, and a calendar shaded by value. Tap or drag on a chart to read a day.
+- **Several views of the same data.** Over time, by day of the week, by time of day, and a month or year heatmap. Tap or drag on a chart to read a day, and pinch it or use its buttons to zoom.
+- **Summaries.** Average, total, lowest and highest for each week, month or year.
+- **Text size.** Four sizes in Settings, and the page itself can be pinched larger.
 - **Compare two fields.** See whether, for example, mood goes up on days with more sleep.
 - **Yours.** Entries stay on the phone in SQLite. No account, nothing sent anywhere. Export everything as CSV, or erase it all.
 

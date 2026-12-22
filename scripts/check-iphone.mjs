@@ -57,6 +57,11 @@ function insideTheApp(base) {
       await tap((b) => b.getAttribute('aria-label')?.startsWith('Water,'));
       await see('Over time');
       await report(`charts drawn: ${document.querySelectorAll('svg path').length} shapes`);
+      await tap((b) => b.getAttribute('aria-label') === 'Zoom in');
+      await tap((b) => b.innerText === 'Year');
+      await see('Heatmap');
+      if (!document.querySelector('[aria-label^="Heatmap of"]')) throw new Error('the year heatmap did not open');
+      await report('zoom and year heatmap work');
       await navigator.serviceWorker.ready;
       await report('PASS');
     } catch (e) {

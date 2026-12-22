@@ -1,17 +1,16 @@
-import { useState, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { useRef, useState, type ReactNode } from 'react';
+import { View, type GestureResponderEvent } from 'react-native';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { addDays, dayIndex, daysBetween, formatDay, friendlyDay } from '../lib/dates.ts';
 import { formatAxis, niceTicks, withUnit } from '../lib/numbers.ts';
+import { useTextSize } from '../lib/textSize.tsx';
 import { mix, useTheme } from '../lib/theme.ts';
 import type { DayValue } from '../lib/types.ts';
 import { ChartText } from './ChartText.tsx';
 import { Dot, Txt } from './ui.tsx';
 
-const LEFT = 42;
 const RIGHT = 10;
 const TOP = 10;
-const BOTTOM = 22;
 
 /** Column with a rounded data end and a square foot on the zero line. */
 export function column(x: number, width: number, zero: number, end: number): string {
@@ -20,6 +19,12 @@ export function column(x: number, width: number, zero: number, end: number): str
   const sweep = end < zero ? 1 : 0;
   return `M${x} ${zero}V${end + s * r}A${r} ${r} 0 0 ${sweep} ${x + r} ${end}H${x + width - r}A${r} ${r} 0 0 ${sweep} ${x + width} ${end + s * r}V${zero}Z`;
 }
+
+/**
+ * Two fingers on the chart. `scale` is how far apart they are compared with the start, and `from` and `to` are
+ * where the point between them began and is now, as a share of the plot's width.
+ */
+export type Pinch = { began: boolean; scale: number; from: number; to: number };
 
 type Props = {
   days: DayValue[];
@@ -34,15 +39,20 @@ type Props = {
   /** True when each value is a week's average, dated by its Monday. */
   weekly?: boolean;
   height?: number;
+  onPinch?: (pinch: Pinch) => void;
 };
 
-export function TrendChart({ days, kind, start, end, color, unit, average, goal = null, weekly, height = 200 }: Props) {
+export function TrendChart({ days, kind, start, end, color, unit, average, goal = null, weekly, height = 200, onPinch }: Props) {
   const theme = useTheme();
+  const { chart } = useTextSize();
+  const LEFT = chart(42);
+  const BOTTOM = chart(22);
+  const fingers = useRef<{ apart: number; middle: number } | 'lifted' | null>(null);
   const [width, setWidth] = useState(0);
-  const [picked, setPicked] = useState<string | null>(null);
-  if (!days.length) return <Txt tone="muted">No entries in this period.</Txt>;
-
+  const [chosen, setPicked] = useState<string | null>(null);
+  const picked = days.some((d) => d.day === chosen) ? chosen : null; // zooming can move it out of view
   const values = days.map((d) => d.value).concat(goal ?? []);
+  if (!values.length) values.push(0);
   const low = Math.min(...values);
   const high = Math.max(...values);
   const ticks = kind === 'bar' ? niceTicks(Math.min(0, low), Math.max(0, high) || (low < 0 ? 0 : 1)) : niceTicks(low, high);
@@ -56,14 +66,32 @@ export function TrendChart({ days, kind, start, end, color, unit, average, goal 
   const y = (v: number) => TOP + (1 - (v - yMin) / (yMax - yMin)) * (height - TOP - BOTTOM);
   const barWidth = Math.min(24, Math.max(1, slot - Math.min(2, slot * 0.3)));
 
-  const current = days.find((d) => d.day === picked) ?? days[days.length - 1];
-  const smoothed = average?.find((d) => d.day === current.day);
+  const current: DayValue | undefined = days.find((d) => d.day === picked) ?? days[days.length - 1];
+  const smoothed = average?.find((d) => d.day === current?.day);
   const linePath = (points: DayValue[]) => points.map((d, i) => `${i ? 'L' : 'M'}${x(d.day)} ${y(d.value)}`).join('');
 
   const pick = (touchX: number) => {
+    if (!days.length) return;
     const target = dayIndex(start) + ((touchX - LEFT) / plot) * slots - span / 2;
     const gap = (d: DayValue) => Math.abs(dayIndex(d.day) - target);
     setPicked(days.reduce((best, d) => (gap(d) < gap(best) ? d : best)).day);
+  };
+
+  const touch = (e: GestureResponderEvent) => {
+    const { touches, locationX } = e.nativeEvent;
+    if (!onPinch || touches.length < 2) {
+      // After a pinch, the finger that lifts last should not also pick a day.
+      if (fingers.current) fingers.current = 'lifted';
+      else pick(locationX);
+      return;
+    }
+    const [a, b] = touches;
+    const apart = Math.max(20, Math.hypot(a.pageX - b.pageX, a.pageY - b.pageY));
+    const middle = ((a.locationX + b.locationX) / 2 - LEFT) / plot;
+    const before = typeof fingers.current === 'object' ? fingers.current : null;
+    const first = before ?? { apart, middle };
+    fingers.current = first;
+    onPinch({ began: !before, scale: apart / first.apart, from: first.middle, to: middle });
   };
 
   const labelCount = Math.min(4, slots);
@@ -76,22 +104,26 @@ export function TrendChart({ days, kind, start, end, color, unit, average, goal 
         accessible
         accessibilityLiveRegion="polite"
         style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8 }}>
-        <Txt size={18} bold>{withUnit(current.value, unit)}</Txt>
+        {current ? <Txt size={18} bold>{withUnit(current.value, unit)}</Txt> : <Txt size={18} tone="muted">No entries here</Txt>}
         <Txt size={14} tone="muted">
-          {weekly ? `Week of ${formatDay(current.day)}` : friendlyDay(current.day)}
+          {!current ? '' : weekly ? `Week of ${formatDay(current.day)}` : friendlyDay(current.day)}
           {smoothed ? `  ·  7-day average ${withUnit(smoothed.value, unit)}` : ''}
         </Txt>
       </View>
 
       <View
-        style={{ height }}
+        // Sideways and two-finger touches belong to the chart. Up and down still scrolls the page.
+        style={[{ height }, { touchAction: 'pan-y' } as object]}
         onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
         onStartShouldSetResponder={() => true}
-        onResponderGrant={(e) => pick(e.nativeEvent.locationX)}
-        onResponderMove={(e) => pick(e.nativeEvent.locationX)}
+        onResponderGrant={(e) => {
+          fingers.current = null;
+          touch(e);
+        }}
+        onResponderMove={touch}
         accessible
         accessibilityRole="image"
-        accessibilityLabel={`Chart from ${formatDay(start)} to ${formatDay(end)}. Lowest ${withUnit(Math.min(...days.map((d) => d.value)), unit)}, highest ${withUnit(Math.max(...days.map((d) => d.value)), unit)}.`}>
+        accessibilityLabel={`Chart from ${formatDay(start)} to ${formatDay(end)}.${days.length ? ` Lowest ${withUnit(Math.min(...days.map((d) => d.value)), unit)}, highest ${withUnit(Math.max(...days.map((d) => d.value)), unit)}.` : ' No entries.'}`}>
         {width > 0 && (
           <View style={{ pointerEvents: 'none' }}>
             <Svg width={width} height={height}>
@@ -111,13 +143,13 @@ export function TrendChart({ days, kind, start, end, color, unit, average, goal 
                   {formatDay(day)}
                 </ChartText>
               ))}
-              {picked && <Line x1={x(current.day)} x2={x(current.day)} y1={TOP} y2={height - BOTTOM} stroke={theme.axis} strokeWidth={1} />}
+              {picked && current && <Line x1={x(current.day)} x2={x(current.day)} y1={TOP} y2={height - BOTTOM} stroke={theme.axis} strokeWidth={1} />}
 
               {kind === 'bar' && days.map((d) => (
                 <Path
                   key={d.day}
                   d={column(x(d.day) - barWidth / 2, barWidth, y(0), y(d.value))}
-                  fill={picked && d.day !== current.day ? mix(theme.card, color, 0.55) : color}
+                  fill={picked && d.day !== current?.day ? mix(theme.card, color, 0.55) : color}
                 />
               ))}
               {goal !== null && (
@@ -126,7 +158,7 @@ export function TrendChart({ days, kind, start, end, color, unit, average, goal 
               {kind === 'line' && average && days.map((d) => (
                 <Circle key={d.day} cx={x(d.day)} cy={y(d.value)} r={days.length > 45 ? 2 : 3} fill={mix(theme.card, color, 0.45)} />
               ))}
-              {kind === 'line' && (
+              {kind === 'line' && current && (
                 <>
                   <Path d={linePath(average ?? days)} stroke={color} strokeWidth={2} fill="none" strokeLinejoin="round" strokeLinecap="round" />
                   <Circle cx={x(current.day)} cy={y(current.value)} r={5} fill={color} stroke={theme.card} strokeWidth={2} />

@@ -7,10 +7,16 @@ import { DataProvider } from '../lib/data.tsx';
 import { migrate } from '../lib/db.ts';
 import { needsInstall, prepareInstall } from '../lib/install';
 import { InstallScreen } from '../components/InstallScreen.tsx';
+import { TextSizeProvider, useTextSize } from '../lib/textSize.tsx';
 import { useTheme } from '../lib/theme.ts';
 
 export default function RootLayout() {
+  return <TextSizeProvider><App /></TextSizeProvider>;
+}
+
+function App() {
   const theme = useTheme();
+  const { font } = useTextSize();
   useEffect(prepareInstall, []);
   if (needsInstall) return <InstallScreen />;
   const base = theme.dark ? DarkTheme : DefaultTheme;
@@ -23,7 +29,7 @@ export default function RootLayout() {
       <StatusBar style="auto" />
       <SQLiteProvider databaseName="trends.db" onInit={migrate}>
         <DataProvider>
-          <Stack screenOptions={{ headerTransparent: false, headerShadowVisible: false, headerBackButtonDisplayMode: 'minimal' }}>
+          <Stack screenOptions={{ headerTransparent: false, headerShadowVisible: false, headerTitleStyle: { fontSize: font(18) }, headerBackButtonDisplayMode: 'minimal' }}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="field/[id]" />
             <Stack.Screen name="field-form" options={{ presentation: 'modal' }} />

@@ -4,20 +4,22 @@ import Svg, { Circle, Line } from 'react-native-svg';
 import { friendlyDay } from '../lib/dates.ts';
 import { formatAxis, niceTicks, withUnit } from '../lib/numbers.ts';
 import type { Pair } from '../lib/stats.ts';
+import { useTextSize } from '../lib/textSize.tsx';
 import { mix, useTheme } from '../lib/theme.ts';
 import type { Field } from '../lib/types.ts';
 import { ChartText } from './ChartText.tsx';
 import { Txt } from './ui.tsx';
 
 const HEIGHT = 240;
-const LEFT = 42;
 const RIGHT = 20;
 const TOP = 10;
-const BOTTOM = 24;
 
 /** One dot per day that has both fields. */
 export function ScatterChart({ pairs, a, b }: { pairs: Pair[]; a: Field; b: Field }) {
   const theme = useTheme();
+  const { chart } = useTextSize();
+  const LEFT = chart(42);
+  const BOTTOM = chart(24);
   const [width, setWidth] = useState(0);
   const [picked, setPicked] = useState<Pair | null>(null);
   const xTicks = niceTicks(Math.min(...pairs.map((p) => p.x)), Math.max(...pairs.map((p) => p.x)));

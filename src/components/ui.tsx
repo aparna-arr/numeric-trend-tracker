@@ -3,13 +3,15 @@ import {
   Pressable, StyleSheet, Text, TextInput, View,
   type StyleProp, type TextInputProps, type TextProps, type ViewStyle,
 } from 'react-native';
+import { useTextSize } from '../lib/textSize.tsx';
 import { useTheme } from '../lib/theme.ts';
 
 type TxtProps = TextProps & { size?: number; bold?: boolean; tone?: 'text' | 'muted' | 'danger' | 'good' };
 
 export function Txt({ size = 16, bold, tone = 'text', style, ...rest }: TxtProps) {
   const theme = useTheme();
-  return <Text {...rest} style={[{ fontSize: size, color: theme[tone], fontWeight: bold ? '600' : '400' }, style]} />;
+  const { font } = useTextSize();
+  return <Text {...rest} style={[{ fontSize: font(size), color: theme[tone], fontWeight: bold ? '600' : '400' }, style]} />;
 }
 
 export function Card({ title, subtitle, children, style }: {
@@ -29,6 +31,7 @@ export function Button({ label, onPress, kind = 'primary', disabled }: {
   label: string; onPress: () => void; kind?: 'primary' | 'plain' | 'danger'; disabled?: boolean;
 }) {
   const theme = useTheme();
+  const { font } = useTextSize();
   const color = kind === 'primary' ? theme.page : kind === 'danger' ? theme.danger : theme.text;
   return (
     <Pressable
@@ -40,7 +43,7 @@ export function Button({ label, onPress, kind = 'primary', disabled }: {
         styles.button,
         { backgroundColor: kind === 'primary' ? theme.text : theme.chip, opacity: disabled ? 0.4 : pressed ? 0.7 : 1 },
       ]}>
-      <Text style={{ color, fontSize: 16, fontWeight: '600' }}>{label}</Text>
+      <Text style={{ color, fontSize: font(16), fontWeight: '600', textAlign: 'center' }}>{label}</Text>
     </Pressable>
   );
 }
@@ -63,6 +66,7 @@ export function Chips<T extends string | number>({ options, value, onChange, fil
   options: { value: T; label: string; color?: string }[]; value: T | null; onChange: (value: T) => void; fill?: boolean;
 }) {
   const theme = useTheme();
+  const { font } = useTextSize();
   return (
     <View style={[styles.chips, fill && { flexWrap: 'nowrap' }]}>
       {options.map((o) => {
@@ -76,7 +80,7 @@ export function Chips<T extends string | number>({ options, value, onChange, fil
             onPress={() => onChange(o.value)}
             style={[styles.chip, fill && { flex: 1, paddingHorizontal: 4 }, { backgroundColor: on ? theme.text : theme.chip }]}>
             {o.color && <View style={[styles.dot, { backgroundColor: o.color }]} />}
-            <Text style={{ color: on ? theme.page : theme.text, fontSize: 15, fontWeight: '500' }}>{o.label}</Text>
+            <Text style={{ color: on ? theme.page : theme.text, fontSize: font(15), fontWeight: '500' }}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -86,6 +90,7 @@ export function Chips<T extends string | number>({ options, value, onChange, fil
 
 export function Input({ label, hint, error, ...rest }: TextInputProps & { label: string; hint?: string; error?: string | null }) {
   const theme = useTheme();
+  const { font } = useTextSize();
   return (
     <View style={{ gap: 6 }}>
       <Txt size={14} bold>{label}</Txt>
@@ -98,7 +103,7 @@ export function Input({ label, hint, error, ...rest }: TextInputProps & { label:
         {...rest}
         style={[
           styles.input,
-          { color: theme.text, backgroundColor: theme.card, borderColor: error ? theme.danger : theme.axis },
+          { fontSize: font(17), color: theme.text, backgroundColor: theme.card, borderColor: error ? theme.danger : theme.axis },
           rest.style,
         ]}
       />
@@ -120,5 +125,5 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   dot: { width: 10, height: 10, borderRadius: 5 },
-  input: { minHeight: 48, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, fontSize: 17 },
+  input: { minHeight: 48, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14 },
 });

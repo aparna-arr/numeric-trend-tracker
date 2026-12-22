@@ -1,9 +1,10 @@
 import { Platform, ScrollView } from 'react-native';
 import { CopyCard } from '../../components/CopyCard';
-import { Button, Card, ConfirmButton, Txt } from '../../components/ui.tsx';
+import { Button, Card, Chips, ConfirmButton, Txt } from '../../components/ui.tsx';
 import { toCsv } from '../../lib/csv.ts';
 import { useData } from '../../lib/data.tsx';
 import { saveFile } from '../../lib/saveFile';
+import { TEXT_SIZES, useTextSize } from '../../lib/textSize.tsx';
 import { useAction } from '../../lib/useAction.ts';
 
 const web = Platform.OS === 'web';
@@ -11,11 +12,15 @@ const web = Platform.OS === 'web';
 export default function DataScreen() {
   const { fields, allEntries, today, addSamples, removeSamples, eraseAll } = useData();
   const { run, busy, error } = useAction();
+  const { scale, setScale } = useTextSize();
   const hasSamples = fields.some((f) => f.sample);
   const erase = () => run(eraseAll);
 
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 12 }}>
+      <Card title="Text size">
+        <Chips options={TEXT_SIZES} value={scale} onChange={setScale} />
+      </Card>
       <Card title="Where your data lives">
         <Txt tone="muted">Everything stays on this device. There is no account, no tracking, and the app sends your entries nowhere.</Txt>
         <Txt tone="muted">

@@ -7,6 +7,7 @@ import { useData } from '../../lib/data.tsx';
 import { addDays, friendlyDay } from '../../lib/dates.ts';
 import { withUnit } from '../../lib/numbers.ts';
 import { inRange, meetsGoal } from '../../lib/stats.ts';
+import { useTextSize } from '../../lib/textSize.tsx';
 import { mix, useTheme } from '../../lib/theme.ts';
 import type { Field } from '../../lib/types.ts';
 import { useAction } from '../../lib/useAction.ts';
@@ -39,6 +40,7 @@ export default function TodayScreen() {
 
 function FieldCard({ field }: { field: Field }) {
   const theme = useTheme();
+  const stacked = useTextSize().scale > 1.2; // big text needs the width the small chart takes
   const router = useRouter();
   const { today, dailyOf } = useData();
   const days = dailyOf(field.id);
@@ -66,13 +68,13 @@ function FieldCard({ field }: { field: Field }) {
         accessibilityRole="button"
         accessibilityLabel={`${field.name}, ${headline}, ${detail}. Open trends`}
         onPress={() => router.push({ pathname: '/field/[id]', params: { id: String(field.id) } })}
-        style={({ pressed }) => [styles.body, pressed && { opacity: 0.6 }]}>
-        <View style={{ flex: 1, gap: 2 }}>
+        style={({ pressed }) => [styles.body, stacked && styles.stacked, pressed && { opacity: 0.6 }]}>
+        <View style={[{ gap: 2 }, !stacked && { flex: 1 }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Dot color={color} />
             <Txt size={15} numberOfLines={1} style={{ flexShrink: 1 }}>{field.name}</Txt>
           </View>
-          <Txt size={24} bold tone={headline === 'Nothing yet' ? 'muted' : 'text'} numberOfLines={1} adjustsFontSizeToFit>{headline}</Txt>
+          <Txt size={24} bold tone={headline === 'Nothing yet' ? 'muted' : 'text'}>{headline}</Txt>
           <Txt size={13} tone="muted">{detail}</Txt>
           {field.goal !== null && field.goal > 0 && field.goalKind === 'min' && field.combine === 'sum' && (
             <GoalMeter value={current?.value ?? 0} field={field} color={color} />
@@ -109,5 +111,6 @@ function GoalMeter({ value, field, color }: { value: number; field: Field; color
 
 const styles = StyleSheet.create({
   body: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  stacked: { flexDirection: 'column', alignItems: 'stretch' },
   add: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', marginLeft: 4 },
 });

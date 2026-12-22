@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { ScatterChart } from '../../components/ScatterChart.tsx';
-import { TrendChart } from '../../components/TrendChart.tsx';
+import { ZoomableTrend } from '../../components/ZoomableTrend.tsx';
 import { Card, Chips, Dot, Txt } from '../../components/ui.tsx';
 import { useData } from '../../lib/data.tsx';
-import { chartSeries } from '../../lib/chartSeries.ts';
 import { RANGES, rangeStart, type Range } from '../../lib/ranges.ts';
 import { correlation, inRange, pairDays, settledDays, type Link } from '../../lib/stats.ts';
 import { useTheme } from '../../lib/theme.ts';
@@ -55,7 +54,7 @@ export default function CompareScreen() {
             <Dot color={theme.fields[f.color]} />
             <Txt bold>{f.name}</Txt>
           </View>
-          <TrendChart {...chartSeries(f, dailyOf(f.id), start, today)} color={theme.fields[f.color]} unit={f.unit} height={140} />
+          <ZoomableTrend key={range} field={f} all={dailyOf(f.id)} start={start} today={today} height={140} />
         </Card>
       ))}
     </ScrollView>
