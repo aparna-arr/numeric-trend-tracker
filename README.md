@@ -65,7 +65,7 @@ npm run build:web                            # builds into dist/
 
 The app has no working route to the internet, so it cannot send entries anywhere or update itself. To update, install a newer build over the old one. **Erase everything** in Settings is how to delete the entries.
 
-Pushing a tag such as `desktop-v0.2.0` builds both apps, installs and tests each on its own system, and leaves them in a draft release. The apps are not signed with a paid certificate, so Windows and macOS warn the first time they are opened.
+The workflow **Build Windows and Mac apps** builds both apps, installs and tests each on its own system, and leaves them in a draft release. The apps are not signed with a paid certificate, so Windows and macOS warn the first time they are opened.
 
 ```bash
 npm run build:web

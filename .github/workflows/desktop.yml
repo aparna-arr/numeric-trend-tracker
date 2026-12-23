@@ -1,20 +1,36 @@
 name: Build Windows and Mac apps
-# Push a tag such as desktop-v0.2.0. The finished apps wait in a draft release, which only you can see until you publish it.
+# Runs on every push to the desktop-app branch, or by hand from the Actions tab once this file is on main.
+# The finished apps wait in a draft release, which only you can see until you publish it.
 on:
+  workflow_dispatch:
   push:
-    tags: ['desktop-v*']
+    branches: [desktop-app]
 permissions:
   contents: read
+concurrency: desktop-app
 jobs:
   draft:
     runs-on: ubuntu-latest
+    continue-on-error: true
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
+    outputs:
+      tag: ${{ steps.draft.outputs.tag }}
     steps:
-      - run: gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Trend Tracker ${GITHUB_REF_NAME#desktop-v} for Windows and Mac" --notes ''
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: draft
+        run: |
+          VERSION=$(jq -r .version desktop/package.json)
+          TAG="desktop-v$VERSION"
+          STATE=$(gh release view "$TAG" --json isDraft --jq .isDraft || echo none)
+          if [ "$STATE" = false ]; then echo "$TAG is already published. Raise the version in desktop/package.json."; exit 1; fi
+          if [ "$STATE" = none ]; then gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Trend Tracker $VERSION for Windows and Mac" --notes ''; fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
   build:
     needs: draft
     strategy:
@@ -71,4 +87,4 @@ jobs:
       - name: Add to the draft release
         run: |
           shopt -s nullglob
-          gh release upload "$GITHUB_REF_NAME" desktop/out/Trend-Tracker-*.{exe,dmg} desktop/shots/*.png --clobber
+          gh release upload "${{ needs.draft.outputs.tag }}" desktop/out/Trend-Tracker-*.{exe,dmg} desktop/shots/*.png --clobber
