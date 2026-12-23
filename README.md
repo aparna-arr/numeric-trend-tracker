@@ -34,6 +34,10 @@ npx expo run:ios                # needs a Mac with Xcode
 npx eas-cli@latest build        # builds in the cloud, needs an Expo account
 ```
 
+## Android app
+
+The Android build asks for no permissions, not even internet access, and is left out of Google's automatic backup, so entries stay on the phone. To build an `.apk`, run `npx expo prebuild -p android`, then `./gradlew assembleRelease` in `android/`.
+
 ## Web app for iPhone
 
 Every push to `main` publishes the web app through GitHub Pages, once the repository is public and **Settings > Pages > Source** is set to **GitHub Actions**. On an iPhone it runs only after it is added to the home screen, where it has storage of its own, apart from Safari.
