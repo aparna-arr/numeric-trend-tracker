@@ -36,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        os: [windows-latest, macos-15-intel] # GitHub often has no free Apple silicon Mac; the app is built for both kinds
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     continue-on-error: true # a failed try does not send an email
