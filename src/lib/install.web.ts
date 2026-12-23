@@ -7,6 +7,13 @@ const iPhoneOrIPad = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test
  */
 export const needsInstall = iPhoneOrIPad && !standalone;
 
+/**
+ * Safari on a Mac may delete a site's entries after 7 days without a visit. Added to the Dock, the app has
+ * storage of its own instead.
+ */
+export const safariOnMac =
+  /Macintosh.*Safari/.test(navigator.userAgent) && !/Chrom|Edg|OPR|Firefox/.test(navigator.userAgent) && !iPhoneOrIPad && !standalone;
+
 /** Lets the web version open offline, and asks the browser not to clear entries when space runs low. */
 export function prepareInstall(): void {
   if (process.env.NODE_ENV !== 'production') return;

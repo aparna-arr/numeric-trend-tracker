@@ -15,7 +15,9 @@ export function CalendarHeatmap({ days, color, unit, today }: {
   const theme = useTheme();
   const [month, setMonth] = useState(days[days.length - 1].day.slice(0, 7));
   const [view, setView] = useState<'month' | 'year'>('month');
-  const [picked, setPicked] = useState<string | null>(null);
+  const [chosen, setPicked] = useState<string | null>(null);
+  const [pointedAt, setPointedAt] = useState<string | null>(null); // by a mouse
+  const picked = pointedAt ?? chosen;
 
   const byDay = new Map(days.map((d) => [d.day, d.value]));
   const values = days.map((d) => d.value);
@@ -49,12 +51,12 @@ export function CalendarHeatmap({ days, color, unit, today }: {
         <Arrow icon="chevron-forward" label={`Next ${view}`} onPress={() => step(1)} disabled={month.slice(0, part) >= today.slice(0, part)} />
       </View>
       {view === 'year' && (
-        <YearHeatmap year={month.slice(0, 4)} fillOf={fillOf} picked={picked} onPick={(day) => {
+        <YearHeatmap year={month.slice(0, 4)} fillOf={fillOf} picked={picked} onHover={setPointedAt} onPick={(day) => {
           setPicked(day);
           if (day >= days[0].day && day <= today) setMonth(day.slice(0, 7));
         }} />
       )}
-      {view === 'month' && <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+      {view === 'month' && <View style={{ flexDirection: 'row', flexWrap: 'wrap', maxWidth: 480 }}>
         {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
           <View key={i} style={{ width: `${100 / 7}%`, alignItems: 'center' }}><Txt size={12} tone="muted">{d}</Txt></View>
         ))}
@@ -68,6 +70,8 @@ export function CalendarHeatmap({ days, color, unit, today }: {
               accessibilityRole="button"
               accessibilityLabel={`${friendlyDay(day, today)}, ${value === undefined ? 'no entry' : withUnit(value, unit)}`}
               onPress={() => setPicked(day)}
+              onHoverIn={() => setPointedAt(day)}
+              onHoverOut={() => setPointedAt(null)}
               style={{ width: `${100 / 7}%`, aspectRatio: 1.15, padding: 1.5 }}>
               <View
                 style={{
@@ -83,7 +87,7 @@ export function CalendarHeatmap({ days, color, unit, today }: {
       </View>}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
         <Txt size={14} style={{ flexShrink: 1 }} tone={picked ? 'text' : 'muted'}>
-          {picked ? `${friendlyDay(picked, today)}: ${pickedValue === undefined ? 'no entry' : withUnit(pickedValue, unit)}` : 'Tap a day to see its value'}
+          {picked ? `${friendlyDay(picked, today)}: ${pickedValue === undefined ? 'no entry' : withUnit(pickedValue, unit)}` : 'Point at or tap a day to see its value'}
         </Txt>
         {high > low && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>

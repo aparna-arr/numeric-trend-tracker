@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
+import { hover } from '../lib/hover.ts';
 import { monthDays, monthLabel } from '../lib/dates.ts';
 import { useTextSize } from '../lib/textSize.tsx';
 import { useTheme } from '../lib/theme.ts';
@@ -10,8 +11,10 @@ const ROW = 20;
 const TOP = 18;
 
 /** A whole year at once: a row for each month and a column for each date. */
-export function YearHeatmap({ year, fillOf, picked, onPick }: {
+export function YearHeatmap({ year, fillOf, picked, onPick, onHover }: {
   year: string; fillOf: (day: string) => string | null; picked: string | null; onPick: (day: string) => void;
+  /** The day under the mouse, or null once it leaves. */
+  onHover: (day: string | null) => void;
 }) {
   const theme = useTheme();
   const { chart } = useTextSize();
@@ -20,10 +23,11 @@ export function YearHeatmap({ year, fillOf, picked, onPick }: {
   const cell = Math.max(0, width - left) / 31;
   const months = Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, '0')}`);
 
-  const pick = (x: number, y: number) => {
+  const dayAt = (x: number, y: number) => {
     const days = monthDays(months[Math.min(11, Math.max(0, Math.floor((y - TOP) / ROW)))]);
-    onPick(days[Math.min(days.length - 1, Math.max(0, Math.floor((x - left) / cell)))]);
+    return days[Math.min(days.length - 1, Math.max(0, Math.floor((x - left) / cell)))];
   };
+  const pick = (x: number, y: number) => onPick(dayAt(x, y));
 
   return (
     <View
@@ -32,6 +36,7 @@ export function YearHeatmap({ year, fillOf, picked, onPick }: {
       onStartShouldSetResponder={() => true}
       onResponderGrant={(e) => pick(e.nativeEvent.locationX, e.nativeEvent.locationY)}
       onResponderMove={(e) => pick(e.nativeEvent.locationX, e.nativeEvent.locationY)}
+      {...hover((x, y) => onHover(dayAt(x, y)), () => onHover(null))}
       accessible
       accessibilityRole="image"
       accessibilityLabel={`Heatmap of ${year}. Switch to Month to read each day.`}>

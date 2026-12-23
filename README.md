@@ -1,6 +1,6 @@
 # Trend Tracker
 
-Track any number you like, through the day or once per date, and see what it is doing. One codebase for Android and iPhone.
+Track any number you like, through the day or once per date, and see what it is doing. One codebase for Android, iPhone and computers.
 
 ![The Today screen, a field's trends, and a year view in dark mode](docs/screenshots.png)
 
@@ -45,6 +45,10 @@ How it protects what you log:
 - Page titles and addresses never contain field names, so they stay out of browser history. Text boxes opt out of autofill history and online spell checking.
 - The published site holds only the app's code, never entries.
 - **Erase everything** overwrites the deleted data rather than only hiding it.
+
+On a computer it runs in any current browser, with two columns in a wide window, charts that read out under the mouse, Enter to save and Escape to go back. It opens in one tab at a time, and a second tab waits for the first. In Safari on a Mac, use **File > Add to Dock** before logging, because Safari can delete a site's data after a week without a visit.
+
+Each device and browser keeps its own entries. **Settings > Save a copy** moves them by hand.
 
 Limits worth knowing: entries are not encrypted beyond the phone's own lock, and deleting the home screen app deletes them. Other sites published under the same `github.io` address share browser storage with this one in an ordinary browser tab, though not in the iPhone home screen app.
 

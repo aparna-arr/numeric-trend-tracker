@@ -11,9 +11,11 @@ import { useData } from '../../lib/data.tsx';
 import { addDays, daysBetween, formatTime, friendlyDay, WEEKDAYS } from '../../lib/dates.ts';
 import { formatNumber, formatSigned, withUnit } from '../../lib/numbers.ts';
 import { RANGES, rangeName, rangeStart, type Range } from '../../lib/ranges.ts';
+import { FORM_WIDTH, useWide } from '../../lib/layout.ts';
 import * as stats from '../../lib/stats.ts';
 import { useTheme } from '../../lib/theme.ts';
 import type { DayValue, Entry, Field } from '../../lib/types.ts';
+import { useEscape } from '../../lib/useEscape.ts';
 
 const PAGE = 20;
 
@@ -22,6 +24,8 @@ export default function FieldScreen() {
   const theme = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const wide = useWide();
+  useEscape();
   const { fields, entriesOf, dailyOf, today } = useData();
   const [range, setRange] = useState<Range>('30');
   const [shown, setShown] = useState(PAGE);
@@ -50,7 +54,7 @@ export default function FieldScreen() {
 
   if (!all.length) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 12 }}>
+      <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 12, maxWidth: FORM_WIDTH }}>
         {header}
         <Txt size={20} bold>No entries yet</Txt>
         <Txt tone="muted">Log your first number. The chart starts right away, and trends appear after about a week.</Txt>
@@ -68,42 +72,51 @@ export default function FieldScreen() {
   const history = stats.chronological(entries).reverse();
   const daily = field.combine === 'sum' ? 'daily total' : field.combine === 'avg' ? 'daily average' : 'daily value';
 
+  const summary = <Summary field={field} days={days} all={all} start={start} range={range} today={today} />;
+  const overTime = (
+    <Card title="Over time">
+      <ZoomableTrend key={range} field={field} all={all} start={start} today={today} goal={field.goal} height={wide ? 260 : undefined} />
+    </Card>
+  );
+  const summaries = <PeriodSummaries field={field} days={all} today={today} />;
+  const heatmap = (
+    <Card title="Heatmap" subtitle={`Stronger colour means a higher ${daily}`}>
+      <CalendarHeatmap days={all} color={color} unit={field.unit} today={today} />
+    </Card>
+  );
+  const byWeekday = days.length > 0 && (
+    <Card title="By day of the week" subtitle={weekdayNote(field, days)}>
+      <ProfileChart buckets={stats.weekdayProfile(days)} kind={profileKind} color={color} unit={field.unit} />
+    </Card>
+  );
+  const byTime = timeProfile.some((b) => b.count > 0) && (
+    <Card title="By time of day" subtitle={field.combine === 'sum' ? 'Average amount per day in each part of the day' : 'Average reading in each part of the day'}>
+      <ProfileChart buckets={timeProfile} kind={profileKind} color={color} unit={field.unit} />
+    </Card>
+  );
+  const list = (
+    <Card title="Entries">
+      {history.slice(0, shown).map((e) => <EntryRow key={e.id} entry={e} unit={field.unit} today={today} />)}
+      {history.length > shown && <Button kind="plain" label={`Show more (${history.length - shown} left)`} onPress={() => setShown(shown + PAGE * 2)} />}
+    </Card>
+  );
+
   return (
     <View style={{ flex: 1 }}>
       {header}
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
-        <Chips fill options={RANGES} value={range} onChange={setRange} />
-        <Summary field={field} days={days} all={all} start={start} range={range} today={today} />
-
-        <Card title="Over time">
-          <ZoomableTrend key={range} field={field} all={all} start={start} today={today} goal={field.goal} />
-        </Card>
-
-        <PeriodSummaries field={field} days={all} today={today} />
-
-        <Card title="Heatmap" subtitle={`Stronger colour means a higher ${daily}`}>
-          <CalendarHeatmap days={all} color={color} unit={field.unit} today={today} />
-        </Card>
-
-        {days.length > 0 && (
-          <Card title="By day of the week" subtitle={weekdayNote(field, days)}>
-            <ProfileChart buckets={stats.weekdayProfile(days)} kind={profileKind} color={color} unit={field.unit} />
-          </Card>
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 12, maxWidth: 1600 }}>
+        <View style={wide && { width: 480 }}><Chips fill options={RANGES} value={range} onChange={setRange} /></View>
+        {wide ? (
+          <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
+            <View style={styles.column}>{summary}{overTime}{summaries}</View>
+            <View style={styles.column}>{heatmap}{byWeekday}{byTime}{list}</View>
+          </View>
+        ) : (
+          <>{summary}{overTime}{summaries}{heatmap}{byWeekday}{byTime}{list}</>
         )}
-
-        {timeProfile.some((b) => b.count > 0) && (
-          <Card title="By time of day" subtitle={field.combine === 'sum' ? 'Average amount per day in each part of the day' : 'Average reading in each part of the day'}>
-            <ProfileChart buckets={timeProfile} kind={profileKind} color={color} unit={field.unit} />
-          </Card>
-        )}
-
-        <Card title="Entries">
-          {history.slice(0, shown).map((e) => <EntryRow key={e.id} entry={e} unit={field.unit} today={today} />)}
-          {history.length > shown && <Button kind="plain" label={`Show more (${history.length - shown} left)`} onPress={() => setShown(shown + PAGE * 2)} />}
-        </Card>
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: insets.bottom + 12, backgroundColor: theme.page, borderColor: theme.grid }]}>
-        <Button label={`Log ${field.name}`} onPress={log} />
+        <View style={wide && { width: 320 }}><Button label={`Log ${field.name}`} onPress={log} /></View>
       </View>
     </View>
   );
@@ -186,6 +199,7 @@ function EntryRow({ entry, unit, today }: { entry: Entry; unit: string; today: s
 }
 
 const styles = StyleSheet.create({
+  column: { flex: 1, minWidth: 0, gap: 12 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth },
   footer: { paddingHorizontal: 16, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },

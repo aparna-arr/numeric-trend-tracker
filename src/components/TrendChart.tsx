@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { View, type GestureResponderEvent } from 'react-native';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
+import { hover } from '../lib/hover.ts';
 import { addDays, dayIndex, daysBetween, formatDay, friendlyDay } from '../lib/dates.ts';
 import { formatAxis, niceTicks, withUnit } from '../lib/numbers.ts';
 import { useTextSize } from '../lib/textSize.tsx';
@@ -121,6 +122,7 @@ export function TrendChart({ days, kind, start, end, color, unit, average, goal 
           touch(e);
         }}
         onResponderMove={touch}
+        {...hover(pick, () => setPicked(null))}
         accessible
         accessibilityRole="image"
         accessibilityLabel={`Chart from ${formatDay(start)} to ${formatDay(end)}.${days.length ? ` Lowest ${withUnit(Math.min(...days.map((d) => d.value)), unit)}, highest ${withUnit(Math.max(...days.map((d) => d.value)), unit)}.` : ' No entries.'}`}>

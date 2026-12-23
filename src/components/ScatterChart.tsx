@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Line } from 'react-native-svg';
+import { hover } from '../lib/hover.ts';
 import { friendlyDay } from '../lib/dates.ts';
 import { formatAxis, niceTicks, withUnit } from '../lib/numbers.ts';
 import type { Pair } from '../lib/stats.ts';
@@ -39,7 +40,7 @@ export function ScatterChart({ pairs, a, b }: { pairs: Pair[]; a: Field; b: Fiel
       <Txt size={14} tone={picked ? 'text' : 'muted'}>
         {picked
           ? `${friendlyDay(picked.day)}: ${a.name} ${withUnit(picked.x, a.unit)}, ${b.name} ${withUnit(picked.y, b.unit)}`
-          : 'Each dot is one day. Tap one to see it.'}
+          : 'Each dot is one day. Point at or tap one to see it.'}
       </Txt>
       <Txt size={12} tone="muted">↑ {b.name}</Txt>
       <View
@@ -48,6 +49,7 @@ export function ScatterChart({ pairs, a, b }: { pairs: Pair[]; a: Field; b: Fiel
         onStartShouldSetResponder={() => true}
         onResponderGrant={(e) => pick(e.nativeEvent.locationX, e.nativeEvent.locationY)}
         onResponderMove={(e) => pick(e.nativeEvent.locationX, e.nativeEvent.locationY)}
+        {...hover(pick, () => setPicked(null))}
         accessible
         accessibilityRole="image"
         accessibilityLabel={`${b.name} against ${a.name}, ${pairs.length} days`}>

@@ -6,7 +6,9 @@ import { useData } from '../lib/data.tsx';
 import { parseNumber } from '../lib/numbers.ts';
 import { COLOR_NAMES, inkOn, useTheme } from '../lib/theme.ts';
 import type { Combine, FieldInput } from '../lib/types.ts';
+import { FORM_WIDTH } from '../lib/layout.ts';
 import { useAction } from '../lib/useAction.ts';
+import { useEscape } from '../lib/useEscape.ts';
 
 const IDEAS: Pick<FieldInput, 'name' | 'unit' | 'combine' | 'timed'>[] = [
   { name: 'Water', unit: 'ml', combine: 'sum', timed: true },
@@ -30,6 +32,7 @@ export default function FieldForm() {
   const router = useRouter();
   const { fields, entriesOf, saveField, removeField } = useData();
   const { run, busy, error } = useAction();
+  useEscape();
 
   const [existing] = useState(() => fields.find((f) => f.id === id));
   const [name, setName] = useState(existing?.name ?? '');
@@ -48,8 +51,9 @@ export default function FieldForm() {
   const goalError = goal.trim() && goalValue === null ? 'Enter a number, or leave this empty.' : null;
   const count = id === undefined ? 0 : entriesOf(id).length;
 
+  const ready = !!name.trim() && !goalError;
   const save = () =>
-    run(async () => {
+    ready && run(async () => {
       await saveField({ name: name.trim(), unit: unit.trim(), color, combine, timed, goal: goalValue, goalKind }, id);
       router.back();
     });
@@ -62,7 +66,7 @@ export default function FieldForm() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={100}>
       <Stack.Screen options={{ title: 'Field', headerTitle: existing ? `Edit ${existing.name}` : 'New field' }} />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: 48 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: 48, maxWidth: FORM_WIDTH + 32 }}>
         {!existing && (
           <View style={{ gap: 8 }}>
             <Txt size={14} bold>Start from an idea, or type your own</Txt>
@@ -79,8 +83,8 @@ export default function FieldForm() {
             />
           </View>
         )}
-        <Input label="Name" value={name} onChangeText={setName} placeholder="Water" maxLength={40} />
-        <Input label="Unit (optional)" value={unit} onChangeText={setUnit} placeholder="ml, kg, cups" maxLength={12} autoCapitalize="none" />
+        <Input label="Name" value={name} onChangeText={setName} onSubmitEditing={save} placeholder="Water" maxLength={40} />
+        <Input label="Unit (optional)" value={unit} onChangeText={setUnit} onSubmitEditing={save} placeholder="ml, kg, cups" maxLength={12} autoCapitalize="none" />
         <View style={{ gap: 8 }}>
           <Txt size={14} bold>When a day has several entries</Txt>
           <Chips options={COMBINE} value={combine} onChange={setCombine} />
@@ -94,7 +98,7 @@ export default function FieldForm() {
           <Switch accessibilityLabel="Record the time of day" value={timed} onValueChange={setTimed} trackColor={{ true: theme.fields[color], false: theme.axis }} thumbColor="#ffffff" />
         </View>
         <View style={{ gap: 8 }}>
-          <Input label="Daily goal (optional)" value={goal} onChangeText={setGoal} inputMode="decimal" placeholder="2000" error={goalError} />
+          <Input label="Daily goal (optional)" value={goal} onChangeText={setGoal} onSubmitEditing={save} inputMode="decimal" placeholder="2000" error={goalError} />
           {goalValue !== null && (
             <Chips options={[{ value: 'min', label: 'At least this' }, { value: 'max', label: 'At most this' }]} value={goalKind} onChange={setGoalKind} />
           )}
@@ -116,7 +120,7 @@ export default function FieldForm() {
           </View>
         </View>
         {error && <Txt tone="danger">{error}</Txt>}
-        <Button label="Save field" onPress={save} disabled={busy || !name.trim() || !!goalError} />
+        <Button label="Save field" onPress={save} disabled={busy || !ready} />
         {existing && (
           <ConfirmButton
             label="Delete field"

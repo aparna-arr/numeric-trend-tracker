@@ -7,6 +7,8 @@ import { useData } from '../../lib/data.tsx';
 import { addDays, friendlyDay } from '../../lib/dates.ts';
 import { withUnit } from '../../lib/numbers.ts';
 import { inRange, meetsGoal } from '../../lib/stats.ts';
+import { safariOnMac } from '../../lib/install';
+import { FORM_WIDTH, useWide } from '../../lib/layout.ts';
 import { useTextSize } from '../../lib/textSize.tsx';
 import { mix, useTheme } from '../../lib/theme.ts';
 import type { Field } from '../../lib/types.ts';
@@ -16,14 +18,20 @@ export default function TodayScreen() {
   const router = useRouter();
   const { fields, addSamples } = useData();
   const { run, busy, error } = useAction();
+  const wide = useWide();
 
   if (!fields.length) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 12 }}>
+      <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 12, maxWidth: FORM_WIDTH }}>
         <Txt size={22} bold>What do you want to keep an eye on?</Txt>
         <Txt tone="muted" style={{ marginBottom: 8 }}>
           Add anything you can put a number on, such as water, mood, weight or push-ups. Log it through the day or once per date, and see how it changes.
         </Txt>
+        {safariOnMac && (
+          <Card title="On a Mac, add this to your Dock first">
+            <Txt tone="muted">In Safari's File menu, choose Add to Dock, then open Trend Tracker from there. Safari can delete what you log in a tab if you don't visit for a week.</Txt>
+          </Card>
+        )}
         <Button label="Add your first field" onPress={() => router.push('/field-form')} />
         <Button kind="plain" label={busy ? 'Adding…' : 'Look around with sample data'} disabled={busy} onPress={() => run(addSamples)} />
         {error && <Txt tone="danger">{error}</Txt>}
@@ -32,8 +40,12 @@ export default function TodayScreen() {
   }
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
-      {fields.map((f) => <FieldCard key={f.id} field={f} />)}
-      <Button kind="plain" label="Add a field" onPress={() => router.push('/field-form')} />
+      <View style={wide ? styles.grid : { gap: 12 }}>
+        {fields.map((f) => <View key={f.id} style={wide && styles.cell}><FieldCard field={f} /></View>)}
+      </View>
+      <View style={wide && { width: 240 }}>
+        <Button kind="plain" label="Add a field" onPress={() => router.push('/field-form')} />
+      </View>
     </ScrollView>
   );
 }
@@ -60,7 +72,7 @@ function FieldCard({ field }: { field: Field }) {
       ? field.combine === 'last'
         ? friendlyDay(latest.day, today).toLowerCase() === 'yesterday' ? 'yesterday' : `on ${friendlyDay(latest.day, today)}`
         : `${friendlyDay(latest.day, today)}: ${withUnit(latest.value, field.unit)}`
-      : 'Tap + to log a number';
+      : 'Press + to log a number';
 
   return (
     <Card style={{ flexDirection: 'row', alignItems: 'center', paddingRight: 12 }}>
@@ -110,6 +122,8 @@ function GoalMeter({ value, field, color }: { value: number; field: Field; color
 }
 
 const styles = StyleSheet.create({
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  cell: { flexGrow: 1, flexBasis: 380, maxWidth: 600 },
   body: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   stacked: { flexDirection: 'column', alignItems: 'stretch' },
   add: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', marginLeft: 4 },

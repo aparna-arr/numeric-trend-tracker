@@ -7,13 +7,16 @@ import { useData } from '../lib/data.tsx';
 import { addDays, formatTime, friendlyDay, nowMinute, parseDay, parseTime } from '../lib/dates.ts';
 import { parseNumber } from '../lib/numbers.ts';
 import { useTheme } from '../lib/theme.ts';
+import { FORM_WIDTH } from '../lib/layout.ts';
 import { useAction } from '../lib/useAction.ts';
+import { useEscape } from '../lib/useEscape.ts';
 
 export default function LogScreen() {
   const params = useLocalSearchParams<{ fieldId?: string; entryId?: string }>();
   const router = useRouter();
   const { fields, findEntry, saveEntry, removeEntry, today } = useData();
   const { run, busy, error } = useAction();
+  useEscape();
 
   const [existing] = useState(() => (params.entryId ? findEntry(Number(params.entryId)) : undefined));
   const [field] = useState(() => fields.find((f) => f.id === (existing?.fieldId ?? Number(params.fieldId))));
@@ -35,8 +38,9 @@ export default function LogScreen() {
   const timeError = showTime && timeText.trim() && minute === null ? 'Use a time such as 8:30 am or 20:30.' : null;
   const valueError = value.trim() && value.trim() !== '-' && number === null ? 'Enter a number.' : null;
 
+  const ready = number !== null && !dayError && !timeError;
   const save = () =>
-    run(async () => {
+    ready && run(async () => {
       await saveEntry({ fieldId: field.id, day: day!, minute, value: number!, note: note.trim() }, existing?.id);
       router.back();
     });
@@ -45,7 +49,7 @@ export default function LogScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={100}>
       <Stack.Screen options={{ title: 'Entry', headerTitle: existing ? `Edit ${field.name} entry` : `Log ${field.name}` }} />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: 48 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: 48, maxWidth: FORM_WIDTH + 32 }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
           <View style={{ flex: 1 }}>
             <Input
@@ -54,6 +58,7 @@ export default function LogScreen() {
               onChangeText={setValue}
               inputMode="decimal"
               autoFocus
+              onSubmitEditing={save}
               placeholder="0"
               style={{ fontSize: 34, fontWeight: '600', minHeight: 68 }}
             />
@@ -67,7 +72,7 @@ export default function LogScreen() {
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
             <SquareButton label="Previous day" disabled={!day} onPress={() => setDayText(addDays(day!, -1))}><Arrow name="chevron-back" /></SquareButton>
             <View style={{ flex: 1 }}>
-              <Input label="Date" value={dayText} onChangeText={setDayText} inputMode="text" autoCorrect={false} style={{ textAlign: 'center' }} />
+              <Input label="Date" value={dayText} onChangeText={setDayText} onSubmitEditing={save} inputMode="text" autoCorrect={false} style={{ textAlign: 'center' }} />
             </View>
             <SquareButton label="Next day" disabled={!day || day >= today} onPress={() => setDayText(addDays(day!, 1))}><Arrow name="chevron-forward" /></SquareButton>
           </View>
@@ -75,12 +80,12 @@ export default function LogScreen() {
         </View>
 
         {showTime && (
-          <Input label="Time" value={timeText} onChangeText={setTimeText} autoCorrect={false} autoCapitalize="none" error={timeError} hint="Leave empty if the time doesn't matter." />
+          <Input label="Time" value={timeText} onChangeText={setTimeText} onSubmitEditing={save} autoCorrect={false} autoCapitalize="none" error={timeError} hint="Leave empty if the time doesn't matter." />
         )}
         <Input label="Note (optional)" value={note} onChangeText={setNote} maxLength={300} multiline style={{ paddingVertical: 12 }} />
 
         {error && <Txt tone="danger">{error}</Txt>}
-        <Button label="Save" onPress={save} disabled={busy || number === null || !!dayError || !!timeError} />
+        <Button label="Save" onPress={save} disabled={busy || !ready} />
         {existing && (
           <ConfirmButton
             label="Delete entry"

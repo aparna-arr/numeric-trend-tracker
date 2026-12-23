@@ -4,6 +4,7 @@ import { ScatterChart } from '../../components/ScatterChart.tsx';
 import { ZoomableTrend } from '../../components/ZoomableTrend.tsx';
 import { Card, Chips, Dot, Txt } from '../../components/ui.tsx';
 import { useData } from '../../lib/data.tsx';
+import { useWide } from '../../lib/layout.ts';
 import { RANGES, rangeStart, type Range } from '../../lib/ranges.ts';
 import { correlation, inRange, pairDays, settledDays, type Link } from '../../lib/stats.ts';
 import { useTheme } from '../../lib/theme.ts';
@@ -11,6 +12,7 @@ import type { Field } from '../../lib/types.ts';
 
 export default function CompareScreen() {
   const theme = useTheme();
+  const wide = useWide();
   const { fields, dailyOf, today } = useData();
   const [firstId, setFirst] = useState<number | null>(null);
   const [secondId, setSecond] = useState<number | null>(null);
@@ -41,15 +43,16 @@ export default function CompareScreen() {
       <Chips options={chips(b)} value={a.id} onChange={(id) => { setFirst(id); setSecond(b.id); }} />
       <Txt size={14} bold>with</Txt>
       <Chips options={chips(a)} value={b.id} onChange={(id) => { setSecond(id); setFirst(a.id); }} />
-      <Chips fill options={RANGES} value={range} onChange={setRange} />
+      <View style={wide && { width: 480 }}><Chips fill options={RANGES} value={range} onChange={setRange} /></View>
 
       <Card title="Do they go together?">
         <Txt>{describe(correlation(pairs), a, b, pairs.length)}</Txt>
         {pairs.length > 0 && <ScatterChart key={`${a.id}-${b.id}-${range}`} pairs={pairs} a={a} b={b} />}
       </Card>
 
+      <View style={{ flexDirection: wide ? 'row' : 'column', gap: 12 }}>
       {[a, b].map((f) => (
-        <Card key={f.id}>
+        <Card key={f.id} style={wide && { flex: 1 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Dot color={theme.fields[f.color]} />
             <Txt bold>{f.name}</Txt>
@@ -57,6 +60,7 @@ export default function CompareScreen() {
           <ZoomableTrend key={range} field={f} all={dailyOf(f.id)} start={start} today={today} height={140} />
         </Card>
       ))}
+      </View>
     </ScrollView>
   );
 }

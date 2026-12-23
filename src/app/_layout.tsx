@@ -6,6 +6,7 @@ import { Platform, Text, View } from 'react-native';
 import { DataProvider } from '../lib/data.tsx';
 import { migrate } from '../lib/db.ts';
 import { needsInstall, prepareInstall } from '../lib/install';
+import { OneTab } from '../components/OneTab';
 import { InstallScreen } from '../components/InstallScreen.tsx';
 import { TextSizeProvider, useTextSize } from '../lib/textSize.tsx';
 import { useTheme } from '../lib/theme.ts';
@@ -27,7 +28,7 @@ function App() {
   return (
     <ThemeProvider value={navigation}>
       <StatusBar style="auto" />
-      <SQLiteProvider databaseName="trends.db" onInit={migrate}>
+      <OneTab><SQLiteProvider databaseName="trends.db" onInit={migrate}>
         <DataProvider>
           <Stack screenOptions={{ headerTransparent: false, headerShadowVisible: false, headerTitleStyle: { fontSize: font(18) }, headerBackButtonDisplayMode: 'minimal' }}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -36,7 +37,7 @@ function App() {
             <Stack.Screen name="log" options={{ presentation: 'modal' }} />
           </Stack>
         </DataProvider>
-      </SQLiteProvider>
+      </SQLiteProvider></OneTab>
     </ThemeProvider>
   );
 }

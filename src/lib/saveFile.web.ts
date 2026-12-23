@@ -1,3 +1,5 @@
+export function clearSaved(): void {} // the browser keeps no copy
+
 export async function saveFile(text: string, name: string, type: string): Promise<boolean> {
   const file = new File([text], name, { type });
   // The share sheet is the dependable way to save a file from an iPhone home screen app.

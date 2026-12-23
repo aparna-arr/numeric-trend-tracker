@@ -3,7 +3,9 @@ import { CopyCard } from '../../components/CopyCard';
 import { Button, Card, Chips, ConfirmButton, Txt } from '../../components/ui.tsx';
 import { toCsv } from '../../lib/csv.ts';
 import { useData } from '../../lib/data.tsx';
-import { saveFile } from '../../lib/saveFile';
+import { clearSaved, saveFile } from '../../lib/saveFile';
+import { safariOnMac } from '../../lib/install';
+import { FORM_WIDTH } from '../../lib/layout.ts';
 import { TEXT_SIZES, useTextSize } from '../../lib/textSize.tsx';
 import { useAction } from '../../lib/useAction.ts';
 
@@ -14,10 +16,13 @@ export default function DataScreen() {
   const { run, busy, error } = useAction();
   const { scale, setScale } = useTextSize();
   const hasSamples = fields.some((f) => f.sample);
-  const erase = () => run(eraseAll);
+  const erase = () => run(async () => {
+    await eraseAll();
+    clearSaved();
+  });
 
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 12 }}>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 12, maxWidth: FORM_WIDTH + 32 }}>
       <Card title="Text size">
         <Chips options={TEXT_SIZES} value={scale} onChange={setScale} />
       </Card>
@@ -25,9 +30,10 @@ export default function DataScreen() {
         <Txt tone="muted">Everything stays on this device. There is no account, no tracking, and the app sends your entries nowhere.</Txt>
         <Txt tone="muted">
           {web
-            ? 'Deleting the app from your home screen deletes your entries. If you use it in a browser tab instead, clearing website data deletes them.'
-            : 'Deleting the app deletes your entries, so export a copy first.'}
+            ? 'Each device and browser keeps its own entries. On a phone, deleting the app from the home screen deletes them. On a computer, clearing website data in this browser does.'
+            : 'Deleting the app deletes your entries, so save a copy first.'}
         </Txt>
+        {safariOnMac && <Txt tone="muted">Safari can also delete them if you don't visit for a week. To avoid that, save a copy below, choose Add to Dock in Safari's File menu, then restore the copy in the app that opens.</Txt>}
         <Txt tone="muted">Anyone who can unlock this device can open the app, so keep a screen lock on.</Txt>
       </Card>
       <CopyCard />
