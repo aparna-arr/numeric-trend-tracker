@@ -1,0 +1,14 @@
+{
+  "name": "trend-tracker-desktop",
+  "productName": "Trend Tracker",
+  "version": "0.2.0",
+  "description": "Track any number you like and see how it changes.",
+  "author": "aparna-arr",
+  "private": true,
+  "main": "main.cjs",
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "playwright-core": "1.66.1"
+  }
+}

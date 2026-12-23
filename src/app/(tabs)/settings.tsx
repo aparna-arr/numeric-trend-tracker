@@ -3,6 +3,7 @@ import { CopyCard } from '../../components/CopyCard';
 import { Button, Card, Chips, ConfirmButton, Txt } from '../../components/ui.tsx';
 import { toCsv } from '../../lib/csv.ts';
 import { useData } from '../../lib/data.tsx';
+import { onDesktop } from '../../lib/desktop.ts';
 import { clearSaved, saveFile } from '../../lib/saveFile';
 import { safariOnMac } from '../../lib/install';
 import { FORM_WIDTH } from '../../lib/layout.ts';
@@ -10,6 +11,12 @@ import { TEXT_SIZES, useTextSize } from '../../lib/textSize.tsx';
 import { useAction } from '../../lib/useAction.ts';
 
 const web = Platform.OS === 'web';
+
+const whereEntriesLive = onDesktop
+  ? "Entries are kept in this app's own file, so clearing a browser does not touch them. Updating or uninstalling the app leaves them in place. To delete them, use Erase everything below."
+  : web
+    ? 'Each device and browser keeps its own entries. On a phone, deleting the app from the home screen deletes them. On a computer, clearing website data in this browser does.'
+    : 'Deleting the app deletes your entries, so save a copy first.';
 
 export default function DataScreen() {
   const { fields, allEntries, today, addSamples, removeSamples, eraseAll } = useData();
@@ -29,9 +36,7 @@ export default function DataScreen() {
       <Card title="Where your data lives">
         <Txt tone="muted">Everything stays on this device. There is no account, no tracking, and the app sends your entries nowhere.</Txt>
         <Txt tone="muted">
-          {web
-            ? 'Each device and browser keeps its own entries. On a phone, deleting the app from the home screen deletes them. On a computer, clearing website data in this browser does.'
-            : 'Deleting the app deletes your entries, so save a copy first.'}
+          {whereEntriesLive}
         </Txt>
         {safariOnMac && <Txt tone="muted">Safari can also delete them if you don't visit for a week. To avoid that, save a copy below, choose Add to Dock in Safari's File menu, then restore the copy in the app that opens.</Txt>}
         <Txt tone="muted">Anyone who can unlock this device can open the app, so keep a screen lock on.</Txt>

@@ -1,0 +1,74 @@
+name: Build Windows and Mac apps
+# Push a tag such as desktop-v0.2.0. The finished apps wait in a draft release, which only you can see until you publish it.
+on:
+  push:
+    tags: ['desktop-v*']
+permissions:
+  contents: read
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Trend Tracker ${GITHUB_REF_NAME#desktop-v} for Windows and Mac" --notes ''
+  build:
+    needs: draft
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    continue-on-error: true # a failed try does not send an email
+    permissions:
+      contents: write # to add the app to the draft release
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build:web
+      - run: npm ci
+        working-directory: desktop
+      - run: npx electron-builder
+        working-directory: desktop
+      - name: Install and test on Windows
+        if: runner.os == 'Windows'
+        working-directory: desktop
+        run: |
+          mkdir shots
+          powershell -Command "Start-Process -Wait out/Trend-Tracker-Windows.exe -ArgumentList '/S'"
+          FOLDER=$(dirname "$(find "$LOCALAPPDATA/Programs" -name 'Trend Tracker.exe')")
+          node smoke.mjs "$(cygpath -w "$FOLDER/Trend Tracker.exe")" shots
+          powershell -Command "Start-Process -Wait '$(cygpath -w "$FOLDER/Uninstall Trend Tracker.exe")' -ArgumentList '/S'"
+          sleep 10
+          test ! -e "$FOLDER/Trend Tracker.exe"
+          test -f "$APPDATA/Trend Tracker/trends.db"
+          echo "Uninstalling left the entries in place"
+      - name: Install and test on Mac
+        if: runner.os == 'macOS'
+        working-directory: desktop
+        run: |
+          mkdir shots
+          hdiutil attach out/Trend-Tracker-Mac.dmg -mountpoint /tmp/disk -nobrowse
+          cp -R "/tmp/disk/Trend Tracker.app" /Applications/
+          codesign --verify --deep --strict --verbose=2 "/Applications/Trend Tracker.app"
+          lipo -archs "/Applications/Trend Tracker.app/Contents/MacOS/Trend Tracker"
+          node smoke.mjs "/Applications/Trend Tracker.app/Contents/MacOS/Trend Tracker" shots
+      - name: Add to the draft release
+        run: |
+          shopt -s nullglob
+          gh release upload "$GITHUB_REF_NAME" desktop/out/Trend-Tracker-*.{exe,dmg} desktop/shots/*.png --clobber

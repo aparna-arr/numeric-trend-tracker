@@ -1,13 +1,13 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
-import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Platform, Text, View } from 'react-native';
 import { DataProvider } from '../lib/data.tsx';
-import { migrate } from '../lib/db.ts';
+import { onDesktop } from '../lib/desktop.ts';
 import { needsInstall, prepareInstall } from '../lib/install';
 import { OneTab } from '../components/OneTab';
 import { InstallScreen } from '../components/InstallScreen.tsx';
+import { StorageProvider } from '../lib/storage.tsx';
 import { TextSizeProvider, useTextSize } from '../lib/textSize.tsx';
 import { useTheme } from '../lib/theme.ts';
 
@@ -28,7 +28,7 @@ function App() {
   return (
     <ThemeProvider value={navigation}>
       <StatusBar style="auto" />
-      <OneTab><SQLiteProvider databaseName="trends.db" onInit={migrate}>
+      <OneTab><StorageProvider>
         <DataProvider>
           <Stack screenOptions={{ headerTransparent: false, headerShadowVisible: false, headerTitleStyle: { fontSize: font(18) }, headerBackButtonDisplayMode: 'minimal' }}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -37,7 +37,7 @@ function App() {
             <Stack.Screen name="log" options={{ presentation: 'modal' }} />
           </Stack>
         </DataProvider>
-      </SQLiteProvider></OneTab>
+      </StorageProvider></OneTab>
     </ThemeProvider>
   );
 }
@@ -47,7 +47,7 @@ export function ErrorBoundary({ error }: { error: Error }) {
     <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 8, backgroundColor: '#ffffff' }}>
       <Text style={{ fontSize: 20, fontWeight: '600' }}>Something went wrong</Text>
       <Text>Your entries are still saved on this device. Close the app and open it again.</Text>
-      {Platform.OS === 'web' && <Text>If it is also open in another tab or window, close that one first.</Text>}
+      {Platform.OS === 'web' && !onDesktop && <Text>If it is also open in another tab or window, close that one first.</Text>}
       <Text style={{ color: '#666666' }}>{error.message}</Text>
     </View>
   );

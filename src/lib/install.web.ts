@@ -1,3 +1,5 @@
+import { onDesktop } from './desktop.ts';
+
 const standalone = matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
 const iPhoneOrIPad = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
@@ -16,7 +18,7 @@ export const safariOnMac =
 
 /** Lets the web version open offline, and asks the browser not to clear entries when space runs low. */
 export function prepareInstall(): void {
-  if (process.env.NODE_ENV !== 'production') return;
+  if (process.env.NODE_ENV !== 'production' || onDesktop) return;
   navigator.serviceWorker?.register(`${process.env.EXPO_BASE_URL ?? ''}/sw.js`).catch((e) => console.warn('Offline use is unavailable', e));
   if (!needsInstall) navigator.storage?.persist?.().catch(() => {});
 }

@@ -56,6 +56,24 @@ Limits worth knowing: entries are not encrypted beyond the phone's own lock, and
 npm run build:web                            # builds into dist/
 ```
 
+## Windows and Mac app
+
+`desktop/` puts the same screens in a window of their own (Electron). Entries are kept in the app's own SQLite file, so clearing a browser's data does not touch them, and neither does updating or uninstalling the app:
+
+- Windows: `%APPDATA%\Trend Tracker\trends.db`
+- Mac: `~/Library/Application Support/Trend Tracker/trends.db`
+
+The app has no working route to the internet, so it cannot send entries anywhere or update itself. To update, install a newer build over the old one. **Erase everything** in Settings is how to delete the entries.
+
+Pushing a tag such as `desktop-v0.2.0` builds both apps, installs and tests each on its own system, and leaves them in a draft release. The apps are not signed with a paid certificate, so Windows and macOS warn the first time they are opened.
+
+```bash
+npm run build:web
+cd desktop && npm install
+npx electron .                               # run it from the source
+npx electron-builder                         # build it for the system you are on, into desktop/out/
+```
+
 ## How the numbers are worked out
 
 - A day without entries is a gap, never a zero.
@@ -71,6 +89,8 @@ npm run build:web                            # builds into dist/
 | `src/components` | Charts and form controls |
 | `src/lib/stats.ts` | All calculations, with no UI code |
 | `src/lib/db.ts` | SQLite schema and queries |
+| `src/lib/storage.tsx` | Chooses where entries are kept on each system |
+| `desktop` | The Windows and Mac app around the screens |
 | `tests` | Tests for the calculations and the real SQL |
 
 ```bash

@@ -1,4 +1,3 @@
-import { useSQLiteContext } from 'expo-sqlite';
 import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import type { Backup } from './backup.ts';
@@ -6,6 +5,7 @@ import { nowMinute, today as currentDay } from './dates.ts';
 import * as store from './db.ts';
 import { addSampleData } from './sample.ts';
 import { dailyValues } from './stats.ts';
+import { useDb } from './storage.tsx';
 import type { DayValue, Entry, EntryInput, Field, FieldInput } from './types.ts';
 
 type Data = {
@@ -49,7 +49,7 @@ function useToday(): string {
 }
 
 export function DataProvider({ children }: { children: ReactNode }) {
-  const db = useSQLiteContext();
+  const db = useDb();
   const today = useToday();
   const [state, setState] = useState<{ fields: Field[]; entries: Entry[] } | null>(null);
 

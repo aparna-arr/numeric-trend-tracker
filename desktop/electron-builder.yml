@@ -1,0 +1,39 @@
+appId: io.github.aparnaarr.trendtracker.desktop
+productName: Trend Tracker
+directories:
+  output: out
+files:
+  - main.cjs
+  - preload.cjs
+  - store.cjs
+  - from: ../dist
+    to: web
+    filter: ['**/*', '!sw.js', '!404.html', '!metadata.json']
+icon: ../assets/icon.png
+publish: null
+electronLanguages: [en, en-US]
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+win:
+  target: nsis
+  artifactName: Trend-Tracker-Windows.exe
+nsis:
+  # Installs for the current user, so it needs no administrator. Uninstalling leaves the entries in place.
+  oneClick: true
+  perMachine: false
+  deleteAppDataOnUninstall: false
+mac:
+  target:
+    - target: dmg
+      arch: universal # Apple silicon and Intel
+  artifactName: Trend-Tracker-Mac.dmg
+  category: public.app-category.healthcare-fitness
+  # A paid Apple certificate is needed to do more than sign the app as unchanged since it was built.
+  identity: '-'
+  hardenedRuntime: false
+linux:
+  target: dir
