@@ -3,7 +3,7 @@
     "name": "Trend Tracker",
     "slug": "numeric-trend-tracker",
     "scheme": "trendtracker",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -14,11 +14,11 @@
     "android": {
       "package": "io.github.aparnaarr.trendtracker",
       "adaptiveIcon": {
-        "backgroundColor": "#257DE0",
+        "backgroundColor": "#EFE9DD",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-foreground.png"
       },
-      "versionCode": 2,
+      "versionCode": 3,
       "allowBackup": false,
       "blockedPermissions": [
         "android.permission.INTERNET",
