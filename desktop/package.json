@@ -1,7 +1,7 @@
 {
   "name": "trend-tracker-desktop",
   "productName": "Trend Tracker",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Track any number you like and see how it changes.",
   "author": "aparna-arr",
   "private": true,
